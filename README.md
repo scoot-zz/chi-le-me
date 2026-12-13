@@ -1,5 +1,11 @@
 # 🥗 吃了么 · 今天吃这个
 
+<p align="center">
+  <img src="docs/screenshot-today.jpg" width="260" alt="今日搭配">
+  <img src="docs/screenshot-recipes.jpg" width="260" alt="教程库">
+  <img src="docs/screenshot-fridge.jpg" width="260" alt="冰箱">
+</p>
+
 iOS / SwiftUI 式 grouped-list 设计：系统灰底 `#f2f2f7`、白色 20px 圆角分组卡、32px 大标题、唯一主色绿 `#34c759`、胶囊按钮与分段控件、毛玻璃底部 Tab 栏。五 Tab：今日搭配 / 冰箱 / 一周计划 / 教程库 / 我的手记。
 
 一个极简的个人菜谱小应用：打开就替你决定今天吃什么。轻食、卤牛肉、家常菜一页搞定，收藏和做饭记录存在浏览器本地，不联网、无账号、无追踪。
