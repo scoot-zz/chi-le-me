@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吃了么 · 今天吃这个</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1c2318;--mut:#6b7563;--acc:#3d7a34;--acc2:#eef5e9;--line:#e3e8dc}
+@media(prefers-color-scheme:dark){:root{--bg:#141713;--card:#1e221c;--ink:#eef2e8;--mut:#9aa48f;--acc:#8fce7f;--acc2:#26331f;--line:#2e352a}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:8px 0 4px}.sub{color:var(--mut);margin:0 0 18px}
+.today{background:var(--acc2);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px}
+.today b{font-size:20px}.btn{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 18px;font-size:15px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=search]{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer}
+.card h3{margin:0 0 6px;font-size:17px}.meta{color:var(--mut);font-size:13px}
+.tag{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:6px;padding:2px 8px;font-size:12px;margin-right:6px}
+dialog{border:0;border-radius:20px;max-width:560px;width:92vw;background:var(--card);color:var(--ink);padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.45)}li{margin:6px 0;line-height:1.6}
+.log{margin-top:28px}.log li{color:var(--mut)}
+</style></head><body><div class="wrap">
+<h1>🥗 吃了么</h1><p class="sub">今天吃这个 · 轻食、卤牛肉、家常菜，一页搞定</p>
+<section class="today"><div class="meta">今天吃这个</div><b id="pick">点一下，替你决定</b>
+<p><button class="btn" onclick="randomPick()">🎲 随机一道</button>
+<button class="btn ghost" onclick="logCook()">✓ 今天做了这道</button></p></section>
+<input type="search" id="q" placeholder="搜菜名 / 食材，如：卤牛肉、生菜、土豆" oninput="render()">
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<section class="log"><h2>🧊 冰箱里有什么</h2><p class="meta">勾选现有食材，只用已选食材配菜，缺什么会明说。</p><div class="tabs" id="fridge"></div><p><button class="btn" onclick="fridgeMeal()">用这些配一顿</button></p><p id="fridgeOut" class="meta"></p></section>
+<section class="log"><h2>📅 一周晚餐计划</h2><p><button class="btn" onclick="weekPlan()">生成 7 天计划 + 采购清单</button></p><div id="weekOut"></div></section>
+<section class="log"><h2>做饭记录</h2><ul id="logs"></ul></section>
+</div>
+<dialog id="dlg"></dialog>
+<script src="recipes.js"></script>
+<script>
+let cat='全部',current=null;
+const cats=['全部','轻食','卤牛肉','家常菜','收藏'];
+const favs=new Set(JSON.parse(localStorage.getItem('clm_favs')||'[]'));
+const logs=JSON.parse(localStorage.getItem('clm_logs')||'[]');
+function save(){localStorage.setItem('clm_favs',JSON.stringify([...favs]));localStorage.setItem('clm_logs',JSON.stringify(logs))}
+function renderTabs(){tabs.innerHTML=cats.map(c=>`<button class="tab ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}
+function render(){renderTabs();const kw=q.value.trim();
+ const list=RECIPES.filter(r=>(cat==='全部'||(cat==='收藏'?favs.has(r.name):r.cat===cat))&&(!kw||(r.name+r.ings.join('')).includes(kw)));
+ grid.innerHTML=list.map(r=>`<article class="card" onclick="show('${r.name}')"><span class="tag">${r.cat}</span><span class="meta">${r.time} 分钟 · ${r.kcal} kcal</span><h3>${r.name} ${favs.has(r.name)?'★':''}</h3><div class="meta">${r.ings.slice(0,4).join('、')}</div></article>`).join('')||'<p class="meta">没有找到，换个词试试。</p>';
+ logsEl();}
+function logsEl(){document.getElementById('logs').innerHTML=logs.slice(-10).reverse().map(l=>`<li>${l.date} · ${l.name}</li>`).join('')||'<li>还没有记录，做了第一道就来打卡。</li>'}
+function show(name){const r=RECIPES.find(x=>x.name===name);current=r;
+ dlg.innerHTML=`<h2>${r.name}</h2><p class="meta">${r.cat} · ${r.time} 分钟 · 约 ${r.kcal} kcal</p>
+ <h3>食材</h3><ul>${r.ings.map(i=>`<li>${i}</li>`).join('')}</ul>
+ <h3>做法</h3><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+ <p><button class="btn" onclick="toggleFav('${r.name}')">${favs.has(r.name)?'取消收藏':'★ 收藏'}</button>
+ <button class="btn ghost" onclick="dlg.close()">关闭</button></p>`;dlg.showModal()}
+function toggleFav(n){favs.has(n)?favs.delete(n):favs.add(n);save();render();show(n)}
+function randomPick(){current=RECIPES[Math.floor(Math.random()*RECIPES.length)];pick.textContent=current.name;show(current.name)}
+function logCook(){if(!current){alert('先随机一道或点开一道菜');return}
+ logs.push({date:new Date().toISOString().slice(0,10),name:current.name});save();logsEl();alert('记好了：'+current.name)}
+const FRIDGE=['卤牛肉','鸡蛋','鸡胸肉','豆腐','番茄','生菜','黄瓜','西兰花','土豆','紫薯','燕麦','面条'];
+const fridgeSel=new Set(JSON.parse(localStorage.getItem('clm_fridge')||'[]'));
+function renderFridge(){fridge.innerHTML=FRIDGE.map(i=>`<button class="tab ${fridgeSel.has(i)?'on':''}" onclick="toggleFridge('${i}')">${i}</button>`).join('')}
+function toggleFridge(i){fridgeSel.has(i)?fridgeSel.delete(i):fridgeSel.add(i);localStorage.setItem('clm_fridge',JSON.stringify([...fridgeSel]));renderFridge()}
+function fridgeMeal(){if(!fridgeSel.size){fridgeOut.textContent='先勾选几样食材。';return}
+ const hit=RECIPES.map(r=>({r,n:r.ings.filter(x=>[...fridgeSel].some(s=>x.includes(s))).length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,3);
+ fridgeOut.innerHTML=hit.length?hit.map(x=>`可做「${x.r.name}」（命中 ${x.n} 样已选食材）`).join('<br>'):'已选食材暂时配不出库内菜谱，试试补一样蛋白或蔬菜。'}
+function weekPlan(){const days=['周一','周二','周三','周四','周五','周六','周日'];
+ const seed=[...new Date().toISOString().slice(0,10)].reduce((a,c)=>a+c.charCodeAt(0),0);
+ const plan=days.map((d,i)=>RECIPES[(seed+i*5)%RECIPES.length]);
+ const shop={};plan.forEach(r=>r.ings.forEach(x=>shop[x]=(shop[x]||0)+1));
+ weekOut.innerHTML='<ul>'+plan.map((r,i)=>`<li>${days[i]}：${r.name}</li>`).join('')+'</ul><h3>采购清单</h3><p class="meta">'+Object.entries(shop).map(([k,v])=>v>1?`${k} ×${v}`:k).join('、')+'</p>'}
+render();renderFridge();
+</script></body></html>
